@@ -918,6 +918,7 @@ it.live("starts each repository from the base branch where it has one", () =>
       // `HEAD` is what a client sends for no base: the local default branch, unpushed work and
       // all, not the remote's last-fetched one.
       yield* run(tmp, "clone", "-q", "--bare", web, "web-origin.git");
+      yield* run(tmp, "--git-dir=web-origin.git", "branch", "release", "main");
       yield* run(web, "remote", "add", "origin", path.join(tmp, "web-origin.git"));
       yield* run(web, "fetch", "-q", "origin");
       yield* run(web, "remote", "set-head", "origin", "main");
@@ -926,6 +927,15 @@ it.live("starts each repository from the base branch where it has one", () =>
       assert.equal(
         yield* head(path.join(unset.taskFolder.root, "web"), "HEAD"),
         yield* head(web, "main"),
+      );
+      const qualified = yield* create("from-release", undefined, "refs/remotes/origin/release");
+      assert.equal(
+        yield* head(path.join(qualified.taskFolder.root, "api"), "HEAD"),
+        yield* head(api, "refs/heads/release"),
+      );
+      assert.equal(
+        yield* head(path.join(qualified.taskFolder.root, "web"), "HEAD"),
+        yield* head(web, "refs/remotes/origin/release"),
       );
     }),
   ),
